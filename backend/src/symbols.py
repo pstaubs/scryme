@@ -75,6 +75,18 @@ def set_symbol(set_code: str | None, rarity: str | None = None) -> Markup:
     )
 
 
+def language_badge(value: str | None = "", show_system_language: bool = False) -> Markup:
+    """ Badge to show card language inline.
+    always_show forces the badge even if value matches the system language."""
+    if value=='' or (value=="en" and not show_system_language):
+        return Markup("")
+
+    return Markup('<span class="rounded bg-surface-3 px-1 py-0.25 font-bold'+
+                  f'uppercase text-muted">{value}</span>')
+
+
+
+
 def finish_badge(value: str | None = "", return_default_value: bool = False) -> Markup:
     """ Badge to show card finish inline. """
     if value=='foil':
