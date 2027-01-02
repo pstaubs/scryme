@@ -38,8 +38,9 @@ READ_ONLY_DETAIL = "This instance is read-only."
 
 # Paths reachable without a login even when a token is set: liveness, assets, public share links,
 # the login form itself, and the JSON API (which checks the token itself and also accepts scoped
-# per-device tokens that must not unlock the UI).
-_OPEN_EXACT = frozenset({"/health", "/login", "/logout", "/favicon.ico"})
+# per-device tokens that must not unlock the UI). /sw.js is an asset like the rest: a service
+# worker that cannot fetch its own script never registers.
+_OPEN_EXACT = frozenset({"/health", "/login", "/logout", "/favicon.ico", "/sw.js"})
 _OPEN_PREFIXES = ("/static/", "/images/", "/share/", "/api/v1/")
 
 # State-changing methods a read-only instance still serves, because they change nothing the
@@ -245,7 +246,7 @@ def client_address(request: Request, settings: Settings) -> str:
 def bucket_for(request: Request) -> tuple[str, str] | None:
     """Which limit applies, as (bucket, settings attribute). ``None`` for static assets."""
     path = request.url.path
-    if path.startswith(("/static/", "/images/")):
+    if path == "/sw.js" or path.startswith(("/static/", "/images/")):
         return None
     if path == "/login" and request.method == "POST":
         return "login", "rate_limit_login"

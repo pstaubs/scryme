@@ -1,0 +1,11 @@
+{# About modal: the footer's home on mobile. Below md the footer is hidden (_footer.html) and this
+   modal carries the same words, opened from the drawer's About row (_mobile_menu.html). The
+   drawer lives outside this partial's Alpine scope, so it opens the modal with a window
+   CustomEvent — the same wiring deck_detail.html uses for its Manage modal. #}
+<div x-data="{ aboutOpen: false }" @scryme-about.window="aboutOpen = true">
+  {% call modal.render(title="About scryme", x_show="aboutOpen", width="max-w-lg") %}
+  <div class="text-xs text-muted space-y-3">
+    {% include "_about_body.html" %}
+  </div>
+  {% endcall %}
+</div>

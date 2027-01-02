@@ -6,10 +6,12 @@
   {{ list_sorting.controls("/collection/decks", sort_by, sort_dir, sort_by_price=True) }}
   {% if not read_only %}
   <div class="flex justify-start md:justify-end gap-2 mb-3">
-    <a href="/decks/build" class="rounded-full bg-surface border border-edge  border-edge px-4 py-2 text-sm font-medium hover:border-accent whitespace-nowrap">
+    <a href="/decks/build" :class="{ 'opacity-50 pointer-events-none': offline }"
+       class="rounded-full bg-surface border border-edge  border-edge px-4 py-2 text-sm font-medium hover:border-accent whitespace-nowrap">
       ✨ Build from collection
     </a>
-    <a href="/decks/new" class="rounded-full bg-accent text-accent-fg px-4 py-2 text-sm font-medium hover:opacity-90 whitespace-nowrap">
+    <a href="/decks/new" :class="{ 'opacity-50 pointer-events-none': offline }"
+       class="rounded-full bg-accent text-accent-fg px-4 py-2 text-sm font-medium hover:opacity-90 whitespace-nowrap">
       <i class="fa-solid fa-plus"></i> New deck
     </a>
   </div>
@@ -65,10 +67,14 @@
       {% if not read_only %}
       <button type="button" title="Choose an icon" aria-label="Choose an icon for {{ deck.name }}"
               hx-get="/locations/deck/{{ deck.id }}/icon" hx-target="#app-modal" hx-swap="innerHTML"
-              class="text-muted hover:text-accent text-sm tap"><i class="fa-solid fa-icons"></i></button>
+              class="text-muted hover:text-accent text-sm tap" :class="{ 'opacity-50 pointer-events-none': offline }">
+        <i class="fa-solid fa-icons"></i>
+      </button>
       <form action="/decks/{{ deck.id }}/delete" method="post"
             onsubmit="return confirm('Delete this deck?')">
-        <button class="text-muted hover:text-rose-500 text-sm tap" title="Delete"><i class="fa-solid fa-trash"></i></button>
+        <button class="text-muted hover:text-rose-500 text-sm tap" title="Delete" :class="{ 'opacity-50 pointer-events-none': offline }">
+          <i class="fa-solid fa-trash"></i>
+        </button>
       </form>
       {% endif %}
     </div>

@@ -1,0 +1,9 @@
+{
+  "name": "scryme",
+  "short_name": "scryme",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#0b0014",
+  "theme_color": "#0b0014"
+}

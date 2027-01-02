@@ -7,6 +7,14 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <link rel="icon" href="/static/favicon.svg" type="image/svg+xml" />
+  <!-- PWA: web app manifest + browser-chrome tint. The meta tag carries the visitor's accent
+       colour: the server renders it from the scryme_theme cookie (theme-sync.js writes that
+       cookie on every visit), falling back to the default trop-orange accent for first-timers;
+       the script below then re-tints it from the theme actually applied, which also covers
+       device-local choices the server never sees. The manifest stays static (installed PWAs read
+       its theme_color, not the meta). Inert without a service worker, so not gated on it. -->
+  <meta name="theme-color" content="{{ theme_color }}" />
+  <link rel="manifest" href="/static/manifest.webmanifest" />
   <!-- Apply the theme + accent before paint (no flash). Precedence (#203): on a WRITABLE instance
        the server-side preferences singleton wins and is mirrored into localStorage; on the READ-ONLY
        demo a device's own localStorage choice wins, falling back to the injected server default.
@@ -107,6 +115,10 @@
     }
   }
   </script>
+  {# The universal `offline` flag every Alpine expression can read: false on a live page. The
+     service worker flips it to true on copies it serves from its cache (sw.js), so bindings can
+     grey out controls that need the server — see _col_decks.html's "New deck". #}
+  <script>window.offline = false;</script>
   <script src="/static/vendor/htmx/htmx-2.0.4.min.js" defer></script>
   <script>
     // htmx does not swap non-2xx responses. A 409 from a concurrent-edit conflict (#207) carries
@@ -127,3 +139,22 @@
   <!-- ?v= busts the 24h browser cache StaticFiles sets on /static/*: bump the date whenever
        app.css changes, or returning visitors keep rendering with a stale copy. -->
   <link rel="stylesheet" href="/static/app.css?v=20261229" />
+  <!-- Snapshots the resolved theme into the scryme_theme cookie (and re-tints the theme-color
+       meta) for the server and the service worker's offline page. Placed right after the app.css
+       link: a parser-inserted synchronous script blocks on pending stylesheets, so by the time it
+       runs data-theme is applied and the palette tokens are computable. -->
+  <script src="/static/theme-sync.js"></script>
+  {% if service_worker_enabled() %}
+    {# Service worker (static/sw.js): caches bundled assets and card images so repeat visits are
+       fast and the app survives a dropped connection. Workers only run in a secure context
+       (https or localhost), so plain-http LAN visits skip registration silently. #}
+    <script>
+      if ("serviceWorker" in navigator && window.isSecureContext) {
+        window.addEventListener("load", function () {
+          navigator.serviceWorker.register("/sw.js").catch(function (err) {
+            console.warn("scryme: service worker registration skipped:", err);
+          });
+        });
+      }
+    </script>
+  {% endif %}
