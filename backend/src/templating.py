@@ -2,6 +2,7 @@
 
 from datetime import UTC, date, datetime
 from pathlib import Path
+from urllib.parse import unquote
 
 from babel.core import Locale
 from babel.numbers import format_currency
@@ -12,7 +13,7 @@ from src import __version__
 from src.card import linkify_type_line
 from src.config import get_settings
 from src.markdown import render_markdown
-from src.sanitize import css_color, http_url
+from src.sanitize import css_color, hex_color, http_url
 from src.symbols import (
     condition_badge,
     finish_badge,
@@ -28,6 +29,30 @@ TEMPLATES_DIR = BASE_DIR / "templates"
 REUSABLES_DIR = TEMPLATES_DIR / "reusables"
 STATIC_DIR = BASE_DIR / "static"
 
+# Accent of the default theme (``--c-accent`` of trop-orange-dark in app.css), used for
+# <meta name="theme-color"> until the visitor has a scryme_theme cookie. The tests keep this
+# pinned to the app.css value so the two cannot drift.
+DEFAULT_THEME_COLOR = "#ff7733"
+
+
+def _theme_color(request) -> str:
+    """Accent for ``<meta name="theme-color">``, from the visitor's ``scryme_theme`` cookie.
+
+    theme-sync.js snapshots the *resolved* theme (mode + the five colour tokens actually in
+    effect) into that cookie on every page load, percent-encoded like ``scryme_search_filter``;
+    Starlette hands cookie values back raw, so unquote before splitting. The cookie already
+    reflects the server-prefs-vs-localStorage merge — the server just reads it back.
+    Invalid/absent cookies fall back to the default palette accent rather than trusting client
+    input in the attribute.
+    """
+    cookies = getattr(request, "cookies", None) or {}
+    parts = unquote(cookies.get("scryme_theme") or "").split("|")
+    if len(parts) == 6:
+        accent = hex_color(parts[4])
+        if accent:
+            return accent
+    return DEFAULT_THEME_COLOR
+
 
 def _inject_prefs(request) -> dict:
     """Make the resolved appearance preferences + a writable flag available to every template (for
@@ -37,7 +62,7 @@ def _inject_prefs(request) -> dict:
     prefs = getattr(state, "prefs", None)
     if prefs is None:
         return {"theme_prefs": None, "prefs_writable": False, "theme_authoritative": False,
-                 'currency': 'USD', "universal_filter": None}
+                 'currency': 'USD', "universal_filter": None, "theme_color": _theme_color(request)}
     appearance = {
         "mode": prefs.mode, "palette": prefs.palette, "accent": prefs.accent,
         "foil_speed": prefs.foil_speed, "spin": prefs.spin, "spin_speed": prefs.spin_speed,
@@ -51,7 +76,7 @@ def _inject_prefs(request) -> dict:
             "theme_authoritative": authoritative, 'currency': prefs.currency.upper(),
             # The filter in force for this request, wherever it came from (saved row or cookie),
             # so the settings field shows what /search applies (#469).
-            "universal_filter": prefs.search_filter}
+            "universal_filter": prefs.search_filter, "theme_color": _theme_color(request)}
 
 
 def currency_filter(value:float, currency="USD", locale="en_US", digits_only=False) -> str:
@@ -100,6 +125,8 @@ templates.env.filters["language_badge"] = language_badge
 templates.env.globals["lan_available"] = lambda: get_settings().lan_guard
 # False when SCRYME_SCANNER_ENABLED=false — hides the links to the card scanner (/scan).
 templates.env.globals["scanner_available"] = lambda: get_settings().scanner_enabled
+# False when SCRYME_SERVICE_WORKER=false — _head_meta.html then omits the worker registration.
+templates.env.globals["service_worker_enabled"] = lambda: get_settings().service_worker
 # True when SCRYME_READ_ONLY=true — the global mobile nav (_mobile_menu.html, included by
 # base.html on every page) uses it to hide write actions; most routes also pass a per-page
 # `read_only` context var, but the nav must work everywhere.

@@ -11,7 +11,8 @@
       the page listens for with ``@name.window`` — for opening page-scoped UI such as a
       modal the drawer can't reach directly), or ``attrs`` (raw attributes, e.g. htmx).
       /search keeps its saved-searches + export items here too (``mobile_menu_search``);
-   3. misc: All Cards + Settings.
+   3. misc: All Cards + Settings + About (the footer is hidden below md, so its content lives
+      in _about_modal.html).
 
    The page's return action is not in the drawer: ``mobile_back`` still drives the header
    back-button slot (``_back_button.html``), which is disabled for now — native mobile
@@ -150,6 +151,13 @@
                   {{ 'text-accent font-medium' if nav_path.startswith('/settings') else 'text-fg' }}">
           <i class="fa-solid fa-gear w-4 text-center {{ 'text-accent' if nav_path.startswith('/settings') else 'text-muted' }}"></i>
           Settings</a>
+        {# The footer's mobile home: it is hidden below md (_footer.html), so its words live in
+           _about_modal.html. The modal sits outside this drawer's Alpine scope, hence the window
+           event — the same wiring deck_detail.html uses for its Manage row. #}
+        <button type="button" @click="navOpen = false; $dispatch('scryme-about')"
+                class="flex w-full items-center gap-3 rounded-lg px-3 py-2 text-sm text-fg text-left hover:bg-surface-2">
+          <i class="fa-solid fa-info w-4 text-center text-muted"></i>
+          About</button>
       </div>
     </aside>
   </dialog>

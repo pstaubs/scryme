@@ -60,6 +60,12 @@ class Settings(BaseSettings):
     scanner_enabled: bool = True
     scanner_refresh_min_hours: int = 24
 
+    # Service worker (/sw.js, source in static/sw.js): caches bundled assets and card images in
+    # the browser so repeat visits are fast and the app survives a dropped connection. Only
+    # secure contexts (https or localhost) can run a worker; plain-http LAN visits skip it.
+    # ``service_worker=false`` returns 404 for /sw.js and omits the registration snippet.
+    service_worker: bool = True
+
     # Read-only demo mode disables uploads/mutations (used by the public sandbox).
     read_only: bool = False
 

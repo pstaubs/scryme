@@ -252,6 +252,7 @@
       },
       applyTheme() {
         document.documentElement.dataset.theme = this.palette + "-" + this.mode;
+        this.syncTheme();
       },
       setPalette(id) {
         this.palette = id;
@@ -270,12 +271,20 @@
         localStorage.setItem("scryme-accent", c);
         document.documentElement.style.setProperty("--c-accent", c);
         this.savePref({ accent: c });
+        this.syncTheme();
       },
       resetAccent() {
         this.custom = "";
         localStorage.removeItem("scryme-accent");
         document.documentElement.style.removeProperty("--c-accent");
         this.savePref({ accent: "" });
+        this.syncTheme();
+      },
+      // Snapshot the just-applied theme into the scryme_theme cookie (and the theme-color meta)
+      // so the server and the offline page see the choice without a reload. theme-sync.js
+      // defines the global on every page; the guard keeps this safe if it ever is not loaded.
+      syncTheme() {
+        if (window.scrymeThemeSync) window.scrymeThemeSync();
       },
       // Cookie-backed prefs reload so server-rendered totals update. On a writable instance the
       // server reads the singleton, so await the PATCH before reloading or the reload shows stale.

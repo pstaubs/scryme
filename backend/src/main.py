@@ -11,6 +11,7 @@ from contextlib import asynccontextmanager
 import structlog
 from fastapi import FastAPI
 from fastapi.middleware.gzip import GZipMiddleware
+from fastapi.responses import FileResponse, PlainTextResponse
 from fastapi.staticfiles import StaticFiles
 from sqlalchemy import text
 
@@ -98,8 +99,6 @@ async def lifespan(app: FastAPI):
 
 def _install_lan_guard(app: FastAPI) -> None:
     """Block non-loopback clients unless LAN sharing is on (and any access code matches)."""
-    from fastapi.responses import PlainTextResponse
-
     @app.middleware("http")
     async def lan_guard(request, call_next):
         decision = access_decision(
@@ -158,7 +157,7 @@ def _install_prefs_loader(app: FastAPI) -> None:
     from src.models import Preferences
     from src.preferences import resolve, sync_cookie_prefs_to_db, update_preferences
 
-    _skip = ("/static/", "/images/", "/api/", "/health", "/metrics", "/alerts")
+    _skip = ("/static/", "/images/", "/api/", "/health", "/metrics", "/alerts", "/sw.js")
 
     @app.middleware("http")
     async def load_prefs(request, call_next):
@@ -288,6 +287,17 @@ def create_app() -> FastAPI:
     app.add_middleware(GZipMiddleware, minimum_size=512)
 
     app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
+
+    # The service worker source lives in static/ with the other client code, but a worker only
+    # controls URLs at or below the path it was served from — /static/sw.js would scope it to
+    # /static/*. Serve it from the root instead. ``no-cache`` keeps a deployed worker from
+    # lingering; browsers re-check the worker script on navigation regardless.
+    @app.get("/sw.js", include_in_schema=False)
+    async def service_worker_script():
+        if not get_settings().service_worker:
+            return PlainTextResponse("Not found.", status_code=404)
+        return FileResponse(STATIC_DIR / "sw.js", media_type="application/javascript",
+                            headers={"Cache-Control": "no-cache"})
 
     _install_cache_headers(app)
     _install_prefs_loader(app)
